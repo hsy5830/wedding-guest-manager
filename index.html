@@ -750,6 +750,57 @@
   .planning-empty{padding:20px;text-align:center;font-size:12px;color:var(--muted);border:1px dashed #d6c8bd;border-radius:12px}
   @media(max-width:850px){.planning-workspace{grid-template-columns:1fr}.planning-people{max-height:300px}.planning-columns{min-height:230px}}
 
+
+  /* v35 모바일: PC 테이블은 유지하고 좁은 화면에서는 터치형 카드로 표시 */
+  .mobile-meeting-list,.mobile-calendar-agenda{display:none}
+  @media(max-width:640px){
+    .app{padding:10px!important}
+    .topbar{gap:10px}
+    .topbar .actions{display:flex;flex-wrap:wrap;gap:6px}
+    .topbar .actions .btn{min-height:38px}
+    .meeting-view-switch{display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:5px}
+    .meeting-view-switch .meeting-view-btn{white-space:nowrap;flex:0 0 auto;min-height:40px}
+    #meetingListPanel .meeting-table-wrap{display:none}
+    .mobile-meeting-list{display:flex;flex-direction:column;gap:10px}
+    .mobile-meeting-card{border:1px solid var(--line);border-radius:14px;padding:13px;background:#fff;min-width:0;box-shadow:0 2px 8px rgba(35,25,15,.025)}
+    .mobile-meeting-card.done{background:#f6faf7;border-color:#d4e5d8}
+    .mobile-meeting-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:9px}
+    .mobile-meeting-title-area{min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+    .mobile-meeting-title-area strong{font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+    .mobile-meeting-major{padding:3px 6px;border:1px solid #e2d7cc;background:#f4efea;border-radius:6px;font-size:10px;color:#64574c;white-space:nowrap}
+    .mobile-meeting-heading .quick-meeting-status{flex-shrink:0;min-height:38px;padding:7px 9px}
+    .mobile-meeting-sub{font-size:12px;color:#6f6259;line-height:1.55;display:flex;flex-wrap:wrap;gap:2px 10px}
+    .mobile-meeting-progress{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-top:11px;font-weight:650;color:#67594f}
+    .mobile-progress-track{height:6px;background:#f0ebe6;border-radius:99px;overflow:hidden;margin:5px 0 10px}
+    .mobile-progress-track>span{display:block;height:100%;background:#90a892;border-radius:inherit;transition:width .15s}
+    .mobile-meeting-members{display:flex;flex-wrap:wrap;gap:5px}
+    .mobile-member-chip{border:1px solid #e8e0d8;border-radius:99px;padding:7px 10px;background:white;color:#64574f;font-size:12px;min-height:36px;cursor:pointer}
+    .mobile-member-chip.delivered{border-color:#cde2d1;background:#eef7f0;color:#356444}
+    .mobile-meeting-footer{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;padding-top:10px;border-top:1px solid #f1ece6}
+    .mobile-meeting-footer .btn,.mobile-meeting-footer .meeting-list-control{min-height:40px;padding:8px 10px;font-size:12px}
+    .mobile-meeting-footer .edit-meeting{margin-left:auto}
+    .meeting-calendar-panel{overflow-x:visible!important}
+    .meeting-calendar-weekdays,.meeting-calendar-grid{min-width:0!important;width:100%}
+    .meeting-calendar-weekdays span{font-size:10px;padding:8px 0}
+    .meeting-calendar-day{min-height:56px!important;padding:3px!important;cursor:pointer;touch-action:manipulation}
+    .meeting-calendar-day-head{margin:0;justify-content:center}
+    .meeting-calendar-day-number{font-size:12px}
+    .meeting-calendar-day-count{font-size:9px;padding:1px 4px}
+    .meeting-calendar-day .meeting-calendar-events{display:none}
+    .meeting-calendar-day:has(.meeting-calendar-day-count) .meeting-calendar-day-number{font-weight:850}
+    .meeting-calendar-day.mobile-selected{background:#efe8e1!important;box-shadow:inset 0 0 0 2px #9f8371}
+    .meeting-calendar-head{gap:7px}
+    .meeting-calendar-nav .btn{min-height:40px}
+    .mobile-calendar-agenda{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+    .mobile-agenda-header{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+    .mobile-agenda-header span{font-size:12px;color:var(--muted)}
+    .mobile-agenda-empty{border:1px dashed #ded6ce;border-radius:10px;padding:18px;text-align:center;color:var(--muted);font-size:12px}
+    dialog{max-width:calc(100vw - 18px);max-height:calc(100dvh - 24px)}
+    dialog .modal{max-height:calc(100dvh - 30px);overflow-y:auto;padding:14px}
+    dialog input,dialog select,dialog textarea{font-size:16px}
+    .meeting-status-menu button,.meeting-delivery-menu button{min-height:44px;padding:10px 14px}
+  }
+
 </style>
 </head>
 <body>
@@ -906,6 +957,7 @@
       </div>
 
       <div id="meetingListPanel" hidden>
+        <div class="mobile-meeting-list" id="mobileMeetingList" aria-label="모바일 모임 리스트"></div>
         <div class="meeting-table-wrap">
           <table class="meeting-table">
             <thead>
@@ -939,6 +991,7 @@
           <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
         </div>
         <div class="meeting-calendar-grid" id="meetingCalendarGrid"></div>
+        <div class="mobile-calendar-agenda" id="mobileCalendarAgenda" aria-live="polite"></div>
         <div class="meeting-calendar-undated" id="meetingCalendarUndated"></div>
       </div>
 
@@ -2482,6 +2535,16 @@ function meetingLeadMajor(members){
   return meetingMajorCounts(members)[0]||null;
 }
 
+let mobileCalendarSelectedDate='';
+function setMeetingCalendarMonthFromDate(key){
+  meetingCalendarCursor=String(key).slice(0,7);
+  const meta=loadMeta();meta.meetingCalendarCursor=meetingCalendarCursor;saveMeta(meta);
+}
+function mobileCalendarDateLabel(dateKey){
+  const parts=dateKey.split('-').map(Number);
+  const d=new Date(parts[0],parts[1]-1,parts[2]);
+  return `${parts[1]}월 ${parts[2]}일 (${['일','월','화','수','목','금','토'][d.getDay()]})`;
+}
 function renderMeetingCalendar(){
   const grid=document.getElementById('meetingCalendarGrid');
   const title=document.getElementById('meetingCalendarTitle');
@@ -2512,6 +2575,9 @@ function renderMeetingCalendar(){
   const monthPeople=new Set(monthMeetings.flatMap(m=>m.participantIds||[])).size;
   summary.textContent=`이번 달 ${monthMeetings.length}개 모임 · ${monthPeople}명 배정`;
 
+  if(!mobileCalendarSelectedDate||!mobileCalendarSelectedDate.startsWith(monthPrefix)){
+    mobileCalendarSelectedDate=todayKey.startsWith(monthPrefix)?todayKey:`${monthPrefix}01`;
+  }
   const cells=[];
   for(let i=0;i<42;i++){
     const d=new Date(start);
@@ -2520,7 +2586,7 @@ function renderMeetingCalendar(){
     const inMonth=d.getFullYear()===year&&d.getMonth()===month-1;
     const dayMeetings=byDate.get(key)||[];
     const visible=dayMeetings.slice(0,3);
-    cells.push(`<div class="meeting-calendar-day ${inMonth?'':'outside'} ${key===todayKey?'today':''}" data-date="${key}">
+    cells.push(`<div class="meeting-calendar-day ${inMonth?'':'outside'} ${key===todayKey?'today':''} ${key===mobileCalendarSelectedDate?'mobile-selected':''}" data-date="${key}" role="button" tabindex="0" aria-label="${esc(mobileCalendarDateLabel(key))}, ${dayMeetings.length}개 모임" aria-pressed="${key===mobileCalendarSelectedDate}">
       <div class="meeting-calendar-day-head">
         <span class="meeting-calendar-day-number">${d.getDate()}</span>
         ${dayMeetings.length?`<span class="meeting-calendar-day-count">${dayMeetings.length}</span>`:''}
@@ -2551,11 +2617,33 @@ function renderMeetingCalendar(){
       e.stopPropagation();
       openMeeting(btn.dataset.id);
     };
-    btn.ondblclick=e=>{
-      e.preventDefault();
-      e.stopPropagation();
-      openMeetingStatusMenu(btn,btn.dataset.id);
+  });
+
+  const agenda=document.getElementById('mobileCalendarAgenda');
+  if(agenda){
+    const dayList=byDate.get(mobileCalendarSelectedDate)||[];
+    agenda.innerHTML=`<div class="mobile-agenda-header"><strong>${esc(mobileCalendarDateLabel(mobileCalendarSelectedDate))}</strong><span>${dayList.length}개 모임</span></div>`+
+      (dayList.length?dayList.map(mobileMeetingCardHtml).join(''):'<div class="mobile-agenda-empty">이 날짜에 등록된 모임이 없습니다.</div>');
+    attachMobileMeetingHandlers(agenda);
+  }
+  grid.querySelectorAll('.meeting-calendar-day').forEach(cell=>{
+    const selectDate=()=>{
+      const key=cell.dataset.date;
+      if(!key.startsWith(monthPrefix)){
+        mobileCalendarSelectedDate=key;
+        setMeetingCalendarMonthFromDate(key);
+      }else{
+        mobileCalendarSelectedDate=key;
+      }
+      renderMeetingCalendar();
     };
+    cell.addEventListener('click',e=>{
+      if(e.target.closest('.meeting-calendar-event'))return;
+      selectDate();
+    });
+    cell.addEventListener('keydown',e=>{
+      if(e.target===cell&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectDate();}
+    });
   });
 
   undatedMeetings.sort((a,b)=>a.title.localeCompare(b.title,'ko'));
@@ -2669,12 +2757,76 @@ function openMeetingDeliveryMenu(anchor,id){
 }
 
 document.addEventListener('click',e=>{
-  if(!e.target.closest('.meeting-status-menu,.meeting-delivery-menu,.quick-meeting-status,.meeting-delivery-quick')){
+  if(!e.target.closest('.meeting-status-menu,.meeting-delivery-menu,.quick-meeting-status,.meeting-delivery-quick,.mobile-member-chip')){
     closeMeetingInlineMenu();
   }
 });
 
+// 모바일 리스트와 달력의 선택 날짜에서 동일한 상태/참석/전달 UI를 사용합니다.
+function mobileMeetingCardHtml(m){
+  const members=meetingPeople(m);
+  const delivered=members.filter(p=>p.meeting==='완료'||p.meeting==='모바일').length;
+  const lead=meetingLeadMajor(members);
+  const peopleChips=members.map(p=>`<button type="button" class="mobile-member-chip ${p.meeting==='완료'||p.meeting==='모바일'?'delivered':''}" data-person-id="${esc(p.id)}" title="${esc(p.name)} 청첩장 전달 상태 변경">${esc(p.name)}${p.meeting==='완료'||p.meeting==='모바일'?' ✓':''}</button>`).join('');
+  return `<article class="mobile-meeting-card ${m.status==='완료'?'done':''}" data-meeting-id="${esc(m.id)}">
+    <div class="mobile-meeting-heading">
+      <div class="mobile-meeting-title-area">${lead?`<span class="mobile-meeting-major">${esc(lead.major)}</span>`:''}<strong>${esc(m.title)}</strong></div>
+      ${meetingQuickStatusButton(m)}
+    </div>
+    <div class="mobile-meeting-sub">📅 ${esc(formatMeetingDate(m))}${m.place?` <span>📍 ${esc(m.place)}</span>`:''}</div>
+    <div class="mobile-meeting-progress"><span>👥 ${members.length}명 · 전달 ${delivered}/${members.length}</span><span>${members.length?Math.round(delivered/members.length*100):0}%</span></div>
+    <div class="mobile-progress-track"><span style="width:${members.length?Math.round(delivered/members.length*100):0}%"></span></div>
+    <div class="mobile-meeting-members">${peopleChips||'<span class="mini">참여자 없음</span>'}</div>
+    <div class="mobile-meeting-footer">
+      <button type="button" class="meeting-list-control meeting-chaehyun-quick ${m.chaehyunAttends?'active':''}" data-id="${esc(m.id)}" aria-pressed="${!!m.chaehyunAttends}">${m.chaehyunAttends?'✓ 채현 참석':'채현 미참석'}</button>
+      <button type="button" class="meeting-list-control meeting-delivery-quick" data-id="${esc(m.id)}">전달 일괄 변경 ▾</button>
+      <button type="button" class="btn edit-meeting" data-id="${esc(m.id)}">모임 수정</button>
+    </div>
+  </article>`;
+}
+function openPersonDeliveryMenu(anchor,personId){
+  closeMeetingInlineMenu();
+  const person=people.find(p=>p.id===personId);
+  if(!person)return;
+  const menu=document.createElement('div');
+  menu.className='meeting-delivery-menu';
+  menu.setAttribute('role','menu');
+  menu.setAttribute('aria-label',`${person.name} 청첩장 전달 상태`);
+  menu.innerHTML=['미정','예정','완료','모바일'].map(value=>
+    `<button type="button" data-value="${value}" class="${person.meeting===value?'active':''}">${esc(value)}${person.meeting===value?' ✓':''}</button>`
+  ).join('');
+  positionMeetingInlineMenu(menu,anchor);
+  menu.querySelectorAll('[data-value]').forEach(btn=>btn.onclick=e=>{
+    e.stopPropagation();
+    if(person.meeting!==btn.dataset.value){
+      person.meeting=btn.dataset.value;
+      saveData(`${person.name} 청첩장 전달 ${person.meeting}`);
+    }
+    closeMeetingInlineMenu();renderAll();
+  });
+}
+function attachMobileMeetingHandlers(root){
+  if(!root)return;
+  attachMeetingQuickStatusHandlers(root);
+  root.querySelectorAll('.meeting-chaehyun-quick').forEach(btn=>btn.onclick=e=>{
+    e.stopPropagation();const m=meetings.find(x=>x.id===btn.dataset.id);
+    if(m)setMeetingChaehyun(m.id,!m.chaehyunAttends);
+  });
+  root.querySelectorAll('.meeting-delivery-quick').forEach(btn=>btn.onclick=e=>{
+    e.stopPropagation();openMeetingDeliveryMenu(btn,btn.dataset.id);
+  });
+  root.querySelectorAll('.mobile-member-chip').forEach(btn=>btn.onclick=e=>{
+    e.stopPropagation();openPersonDeliveryMenu(btn,btn.dataset.personId);
+  });
+  root.querySelectorAll('.edit-meeting').forEach(btn=>btn.onclick=()=>openMeeting(btn.dataset.id));
+}
+
 function renderMeetingListTable(sorted){
+  const mobile=document.getElementById('mobileMeetingList');
+  if(mobile){
+    mobile.innerHTML=(sorted||[]).length?sorted.map(mobileMeetingCardHtml).join(''):'<div class="empty">등록된 모임이 없습니다.</div>';
+    attachMobileMeetingHandlers(mobile);
+  }
   const body=document.getElementById('meetingTableBody');
   if(!body)return;
   if(!(sorted||[]).length){
