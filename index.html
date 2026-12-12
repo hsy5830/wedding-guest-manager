@@ -575,6 +575,11 @@
   .assignment-group-chip{background:#f6f2ef;border:1px solid #e5dcd4;color:#61564f}
   .assignment-meeting-chip{background:#eef4ef;border:1px solid #d7e4d9;color:#3f6748}
   .assignment-unassigned{background:#fff6e8;border:1px dashed #d9b978;color:#855f1b;font-weight:750}
+  .assignment-meeting-chip.completed{background:#edf6ef;border-color:#c8dfcf;color:#2f6740;font-weight:750}
+  .assignment-meeting-chip.pending{background:#fff8ec;border-color:#efe0bf;color:#8d6b34}
+  .assignment-meeting-status{display:inline-block;margin-left:5px;font-weight:850}
+  .assignment-person-completed{display:inline-flex;align-items:center;margin-top:5px;padding:2px 6px;border-radius:999px;background:#e8f4eb;color:#2c6840;border:1px solid #cfe5d4;font-size:10px;font-weight:800}
+  .assignment-person-progress{display:inline-flex;align-items:center;margin-top:5px;padding:2px 6px;border-radius:999px;background:#fff7e8;color:#82612b;border:1px solid #f0debd;font-size:10px;font-weight:800}
   .assignment-delivery{font-size:11px;color:var(--muted);text-align:right}
   @media(max-width:900px){
     .meeting-assignment-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -2469,12 +2474,18 @@ function renderMeetingAssignmentPanel(){
     const p=r.person;
     const checked=meetingAssignmentSelectedIds.has(p.id);
     const groups=(p.groups||[]).map(g=>`<span class="assignment-group-chip">${esc(groupDisplay(g))}</span>`).join('');
+    const completedCount=r.meetings.filter(m=>m.status==='완료').length;
+    const totalMeetings=r.meetings.length;
+    const personMeetingStatus=!completedCount?''
+      :completedCount===totalMeetings
+        ?'<span class="assignment-person-completed">✓ 청모 완료</span>'
+        :`<span class="assignment-person-progress">청모 완료 ${completedCount}/${totalMeetings}</span>`;
     const assigned=r.meetings.length
-      ? r.meetings.map(m=>`<span class="assignment-meeting-chip">${esc(m.title)}</span>`).join('')
+      ? r.meetings.map(m=>`<span class="assignment-meeting-chip ${m.status==='완료'?'completed':'pending'}">${esc(m.title)}<span class="assignment-meeting-status">${m.status==='완료'?'✓ 완료':'예정'}</span></span>`).join('')
       : '<span class="assignment-unassigned">미배정</span>';
     return `<label class="meeting-assignment-row">
       <input type="checkbox" class="meeting-assignment-check" data-id="${p.id}" ${checked?'checked':''}>
-      <div class="meeting-assignment-person"><b>${esc(p.name)}</b><div class="mini">${esc(p.side)}측</div></div>
+      <div class="meeting-assignment-person"><b>${esc(p.name)}</b><div class="mini">${esc(p.side)}측</div>${personMeetingStatus}</div>
       <div class="meeting-assignment-groups">${groups||'<span class="mini">그룹 없음</span>'}</div>
       <div class="meeting-assignment-groups">${assigned}</div>
       <div class="assignment-delivery">청첩장 ${esc(p.meeting||'미정')}</div>
